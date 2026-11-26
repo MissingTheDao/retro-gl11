@@ -1,0 +1,10 @@
+[package]
+name = "retro-gl11"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "Game-agnostic translator for the OpenGL 1.1 immediate-mode subset used by old fixed-function games with CPU-side transforms, on retro-wgpu"
+
+[dependencies]
+retro-wgpu = { git = "https://github.com/MissingTheDao/retro-wgpu", rev = "5dedfba7558ba54beb3ef81f76586ca836c925ae" }  # v0.4.0
