@@ -108,6 +108,20 @@ impl GlRenderer {
         self.r.set_scene(gpu_of(&self.dev), SceneSettings { internal_size: Some((w, h)), supersample: self.aa.1, msaa: self.aa.0 });
     }
 
+    /// Window only: vsync on (AutoVsync) or off (AutoNoVsync), applied at once (retro-wgpu `Presenter::set_vsync`).
+    pub fn set_vsync(&mut self, vsync: bool) {
+        if let Device::Window(p) = &mut self.dev {
+            p.set_vsync(vsync);
+        }
+    }
+
+    /// Window only: frames the presentation engine may queue ahead (see retro-wgpu `Presenter::set_frame_latency`).
+    pub fn set_frame_latency(&mut self, frames: u32) {
+        if let Device::Window(p) = &mut self.dev {
+            p.set_frame_latency(frames);
+        }
+    }
+
     pub fn resize_surface(&mut self, w: u32, h: u32) {
         self.surface = (w, h);
         if let Device::Window(p) = &mut self.dev {

@@ -727,15 +727,15 @@ checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
 name = "retro-gl11"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "retro-wgpu",
 ]
 
 [[package]]
 name = "retro-wgpu"
-version = "0.4.0"
-source = "git+https://github.com/MissingTheDao/retro-wgpu?rev=5dedfba7558ba54beb3ef81f76586ca836c925ae#5dedfba7558ba54beb3ef81f76586ca836c925ae"
+version = "0.4.1"
+source = "git+https://github.com/MissingTheDao/retro-wgpu?rev=ff2394bcc629983772b85d70e37c4f7f20439c8d#ff2394bcc629983772b85d70e37c4f7f20439c8d"
 dependencies = [
  "png",
  "pollster",
