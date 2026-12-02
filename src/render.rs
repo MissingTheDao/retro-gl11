@@ -269,6 +269,18 @@ impl GlRenderer {
         match key.stencil {
             1 => { state.stencil = rw::StencilState::both(rw::StencilFace { compare: rw::CompareFunction::Always, fail: rw::StencilOperation::Keep, depth_fail: rw::StencilOperation::Keep, pass: rw::StencilOperation::Replace }, 0xff, 0xff); state.stencil_reference = 1; }
             2 => { state.stencil = rw::StencilState::both(rw::StencilFace { compare: rw::CompareFunction::Equal, fail: rw::StencilOperation::Keep, depth_fail: rw::StencilOperation::Keep, pass: rw::StencilOperation::Keep }, 0xff, 0); state.stencil_reference = 1; }
+            // stencil groups (0.1.2): 0x40 | g writes group g's value 0x40 | g where drawn (0x40: writes 0); 0x80 | g draws
+            // only where the stencil holds group g, without the depth test; 0xC0 | g draws everywhere else, depth as set
+            s @ 0x40..=0x7f => {
+                state.stencil = rw::StencilState::both(rw::StencilFace { compare: rw::CompareFunction::Always, fail: rw::StencilOperation::Keep, depth_fail: rw::StencilOperation::Keep, pass: rw::StencilOperation::Replace }, 0xff, 0xff);
+                state.stencil_reference = if s == 0x40 { 0 } else { s };
+            }
+            s @ 0x80..=0xff => {
+                let compare = if s < 0xc0 { rw::CompareFunction::Equal } else { rw::CompareFunction::NotEqual };
+                state.stencil = rw::StencilState::both(rw::StencilFace { compare, fail: rw::StencilOperation::Keep, depth_fail: rw::StencilOperation::Keep, pass: rw::StencilOperation::Keep }, 0xff, 0);
+                state.stencil_reference = 0x40 | (s & 0x3f);
+                if s < 0xc0 { state.depth.compare = rw::CompareFunction::Always; }
+            }
             _ => {}
         }
         if key.textured {
@@ -674,6 +686,30 @@ mod tests {
         assert_eq!(state.alpha_test.reference, 0.0f32);
         
         assert_eq!(state.stages[0].texture, Some(TextureId(5)));
+    }
+
+    #[test]
+    fn test_render_state_stencil_groups() {
+        let base = PipelineKey { textured: false, blend: None, alpha_test: None, depth_test: Some(0x203), depth_write: true,
+            nearest: false, clamp: false, fade: 0, stencil: 0, offset: false, fog: None, blend_mode: 0xff };
+        let st = |s: u8| GlRenderer::render_state(&PipelineKey { stencil: s, ..base }, None);
+        // write group 5 / write 0
+        let w = st(0x45);
+        assert_eq!((w.stencil.front.compare, w.stencil.front.pass, w.stencil.write_mask, w.stencil_reference),
+                   (rw::CompareFunction::Always, rw::StencilOperation::Replace, 0xff, 0x45));
+        assert_eq!(w.depth.compare, rw::CompareFunction::LessEqual);
+        assert_eq!(st(0x40).stencil_reference, 0);
+        // inside group 5: no depth test, no stencil write
+        let i = st(0x85);
+        assert_eq!((i.stencil.front.compare, i.stencil.write_mask, i.stencil_reference), (rw::CompareFunction::Equal, 0, 0x45));
+        assert_eq!(i.depth.compare, rw::CompareFunction::Always);
+        // outside group 5: the key's depth test
+        let o = st(0xc5);
+        assert_eq!((o.stencil.front.compare, o.stencil.write_mask, o.stencil_reference), (rw::CompareFunction::NotEqual, 0, 0x45));
+        assert_eq!(o.depth.compare, rw::CompareFunction::LessEqual);
+        // the existing modes unchanged
+        assert_eq!((st(1).stencil_reference, st(2).stencil_reference), (1, 1));
+        assert_eq!(st(0).stencil, GlRenderer::render_state(&base, None).stencil);
     }
 
     #[test]

@@ -68,7 +68,9 @@ pub struct PipelineKey {
     pub blend_mode: u8,
     /// host choice: ordered-dither hiding, sixteenths of the pixels discarded (fade-in); 0 = drawn whole
     pub fade: u8,
-    /// host choice: stencil use, 0 none, 1 mark (write 1 where drawn), 2 draw only where marked
+    /// host choice: stencil use, 0 none, 1 mark (write 1 where drawn), 2 draw only where marked; stencil groups g = 1..=63
+    /// (0.1.2): 0x40 | g write group g where drawn (0x40: write 0), 0x80 | g draw only where group g was written and
+    /// without the depth test, 0xC0 | g draw everywhere else (depth as set)
     pub stencil: u8,
     /// host choice: polygon offset (-1, -4) toward the viewer (translucent layers drawn without depth writes)
     pub offset: bool,
@@ -145,7 +147,8 @@ pub struct State {
     pub vertex_src: u32,
     /// host-supplied draw group: draws merge only within one tag (0 = always)
     pub draw_tag: u32,
-    /// draws from here on use the stencil: 0 none (the reference), 1 mark, 2 only where marked (host enhancement)
+    /// draws from here on use the stencil: 0 none (the reference), 1 mark, 2 only where marked, or a stencil group mode
+    /// (PipelineKey::stencil; host enhancement)
     pub stencil: u8,
     /// draws from here on are offset toward the viewer as glPolygonOffset(-1, -4) (host enhancement); false = the reference
     pub offset: bool,
